@@ -7,7 +7,7 @@ th{vertical-align:top}th label{display:block}th input,th select{font-size:12px;p
 <p id="count" role="status" aria-live="polite">Loading comments…</p><p id="empty" hidden></p><div class="scroll"><table id="comments-table"><thead><tr><th scope="col"><label>Name<input id="name-filter" type="search" placeholder="Filter names"></label></th><th scope="col">Meeting date<label>From<input id="from" type="date"></label><label>To<input id="to" type="date"></label></th><th scope="col"><label>Comment type<select id="kind-filter"><option value="">All types</option><option>Public comment</option><option>Public hearing comment</option></select></label></th><th scope="col"><label>Minutes summary<input id="summary-filter" type="search" placeholder="Filter summaries or topics"></label></th><th scope="col"><label>Source<input id="source-filter" type="search" placeholder="Filter source URLs"></label></th></tr></thead><tbody id="results"></tbody></table></div><button id="more" hidden>Show next 50 rows</button><footer><a href="https://a2gov.legistar.com/Calendar.aspx">Original Legistar records</a> · <span id="updated"></span><p class="muted">Search runs locally in your browser. Names and text follow the source records; automatic extraction still needs review.</p></footer>
 <script type="module">
 try {
-const response=await fetch('./records.json.gz?v=d916300fd776');
+const response=await fetch('./records.json.gz?v=38a996300cbe');
 if(!response.ok)throw new Error('Archive download failed');
 const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json(),rows=data.rows;
 const el=id=>document.getElementById(id);let found=[],shown=0,timer;
