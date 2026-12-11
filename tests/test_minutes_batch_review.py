@@ -6,13 +6,45 @@ import json
 from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from review_minutes_batch import classify, fingerprint, reviewed_audit
+from review_minutes_batch import classify, contextual_list, fingerprint, reviewed_audit
 import review_minutes_batch as batch
 
 
 class BatchReviewTests(unittest.TestCase):
+    def test_shared_concerns_and_introduction(self):
+        for text,name in [('Faith Redwine-Otieno, resident, shared her concerns about renting in the Ann Arbor area.', 'Faith Redwine-Otieno'), ('Aaron Cooper, the new director of Avalon Housing, introduced himself.', 'Aaron Cooper')]:
+            self.assertEqual(classify(text)[2][0]['name'], name)
+
+    def test_questions_only_does_not_become_speech(self):
+        for text in ['Phil Santer, of Ann Arbor Spark, was present to answer any questions regarding the project.', 'Earl Ophoff of Midwestern Consulting, representing the petitioner, stated he was available to answer any questions of Council.']:
+            self.assertEqual(classify(text)[0], 'no_comment')
+        self.assertEqual(classify('Bill Kinley, the petitioner, explained the project and was available to answer questions.')[0], 'add_comment')
+
+    def test_decimal_title_in_empty_hearing(self):
+        self.assertEqual(classify('A public hearing was conducted on the rezoning of 0.49 acre at 2120 Newport Rd. Notice of public hearing was published September 30, 2007. There being no one present for comment, the Mayor declared the hearing closed.')[0], 'no_comment')
+
+    def test_explicit_hearing_list_is_split(self):
+        text = 'The following persons were present to speak in support:\n\nJeff Hayner, Ward 1\nAlex Lowe, resident\n\nThere being no further comment, the Mayor declared the hearing closed.'
+        self.assertEqual([r['name'] for r in classify(text)[2]], ['Jeff Hayner', 'Alex Lowe'])
+
+    def test_context_splits_merged_names_without_invention(self):
+        source = 'The following persons were present to speak at the hearing with concerns:\n\nAngie Rasmussen, Ward 5 property manager\nA property manager for Reinhart Properties\n'
+        fragment = 'Angie Rasmussen, Ward 5 property manager A property manager for Reinhart Properties'
+        self.assertEqual([r['name'] for r in contextual_list(fragment, source)], ['Angie Rasmussen', 'A property manager for Reinhart Properties'])
+
+    def test_technical_failure_and_headings_not_comments(self):
+        self.assertEqual(classify('Timothy Hull, resident, was not able to speak on Zoom due to technical difficulties.')[0], 'no_comment')
+        self.assertEqual(classify('FINANCIAL LOCAL PUBLIC IMPROVEMENTS - DEFINITIONS AND PROCEEDINGS')[0], 'needs_review')
+        self.assertEqual(classify('Planning Commission, and the committee for their efforts. Mr. Graham explained the proposal.')[0], 'needs_review')
+
+    def test_demanded_is_a_comment_verb(self):
+        result = classify('Blaine Coleman, resident, demanded Council approve a resolution to cut off military aid to Israel.')
+        self.assertEqual(result[0], 'add_comment')
+        self.assertEqual(result[2][0]['name'], 'Blaine Coleman')
+
     def test_absence(self):
         self.assertEqual(classify('Tricia Hackney, resident, was not present.')[0], 'no_comment')
+        self.assertEqual(classify('Not present.')[0], 'no_comment')
 
     def test_absence_inside_speech_is_not_cleared(self):
         self.assertEqual(classify('Jane Doe spoke about housing. The mayor was not present.')[0], 'needs_review')
