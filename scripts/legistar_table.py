@@ -48,6 +48,20 @@ def read_audit(name):
     return json.loads(path.read_text()) if path.exists() else []
 
 
+def minutes_processing_status(comment_count, pending_sections, resolved_sections, has_text, metadata):
+    if metadata.get('comment_coverage_note'):
+        return metadata['comment_coverage_note']
+    if pending_sections:
+        return f"{pending_sections} section{'s' if pending_sections != 1 else ''} {'need' if pending_sections != 1 else 'needs'} review"
+    if resolved_sections:
+        return 'Processed; review flags resolved' if comment_count else 'Processed; review flags resolved; no individual comments found'
+    if comment_count:
+        return 'Processed; no open review flags'
+    if has_text:
+        return 'Processed; no individual comments found'
+    return 'Minutes text unavailable / not processed'
+
+
 def collect(db):
     # Use session headings, not arbitrary agenda titles: regular meetings also
     # approve earlier work-session minutes and must remain included.
@@ -82,12 +96,8 @@ def collect(db):
     coverage=[]
     for m in meetings:
         has_text=db.execute("SELECT 1 FROM items WHERE meeting_id=? AND COALESCE(minutes_note,'')<>'' LIMIT 1",(m['id'],)).fetchone() or db.execute("SELECT 1 FROM legacy_minutes WHERE meeting_id=? AND COALESCE(text,'')<>''",(m['id'],)).fetchone()
-        status=(f"{unresolved[m['id']]} section{'s' if unresolved[m['id']] != 1 else ''} {'need' if unresolved[m['id']] != 1 else 'needs'} review" if unresolved[m['id']] else 'Extracted; not manually verified' if counts[m['id']] else 'No individual comments extracted; review needed' if has_text else 'Minutes text unavailable / not processed')
         source_metadata=json.loads(m['raw_json'] or '{}')
-        if resolved[m['id']] and not unresolved[m['id']] and not counts[m['id']]:
-            status='Flagged passages resolved; no individual comments extracted'
-        if source_metadata.get('comment_coverage_note'):
-            status=source_metadata['comment_coverage_note']
+        status=minutes_processing_status(counts[m['id']],unresolved[m['id']],resolved[m['id']],bool(has_text),source_metadata)
         unnamed_hearing=int(source_metadata.get('reported_unindexed_hearing_comments',{}).get('count',0))
         coverage.append(dict(meeting_id=m['id'],date=m['date'],source_url=m['source_url'],public=counts[m['id']]+unnamed_hearing,total=counts[m['id']]+unnamed_hearing,public_comments=public_counts[m['id']],public_hearing_comments=hearing_counts[m['id']]+unnamed_hearing,unindexed_hearing_comments=unnamed_hearing,minutes_status=status))
     if historical:
