@@ -10,9 +10,9 @@ from datetime import datetime
 from database import ROOT, connect
 
 START = re.compile(r'^(PUBLIC COMMENT(?:ARY)?|AUDIENCE PARTICIPATION|PUBLIC HEARINGS)\b', re.I)
-STOP = re.compile(r'^(?:PUBLIC HEARINGS|INTRODUCTIONS|COMMUNICATIONS FROM|APPROVAL OF|CONSENT AGENDA|REPORTS OF|ADJOURN|MEETING RECESSED|RECESS|CLOSED SESSION|APPOINTMENTS|COUNCIL BUSINESS|MOTIONS AND RESOLUTIONS|UNFINISHED BUSINESS|NEW BUSINESS|ROLL CALL|PRESENTATIONS|CLERK.S REPORT)',re.I)
+STOP = re.compile(r'^(?:PUBLIC HEARINGS|INTRODUCTIONS|COMMUNICATIONS FROM|APPROVAL OF|CONSENT AGENDA|REPORTS OF|ADJOURN|MEETING RECESSED|RESCESS|RECESS|CLOSED SESSION|APPOINTMENTS|COUNCIL BUSINESS|MOTIONS AND RESOLUTIONS|UNFINISHED BUSINESS|NEW BUSINESS|ROLL CALL|PRESENTATIONS|CLERK.S REPORT)',re.I)
 PAGE = re.compile(r'^\s*(?:\d+\s+)?Council\s*-\s+[A-Za-z]+\s+\d+,\s+\d{4}(?:\s+\d+)?\s*$')
-VERB = re.compile(r'\b(?:spoke|addressed|expressed|urged|thanked|stated|asked|requested|demanded|discussed|commented|said|supported|opposed|objected|responded|questioned|informed|reported|presented|appeared|talked|praised|testified|provided|read|voiced|shared|introduced|applauded|encouraged|gave|raised|distributed|explained|announced|disagreed|reminded|congratulated|welcomed|advocated)\b', re.I)
+VERB = re.compile(r'\b(?:spoke|addressed|expressed|urged|thanked|stated|asked|requested|demanded|discussed|commented|said|supported|opposed|objected|responded|questioned|informed|reported|presented|appeared|talked|praised|testified|provided|read|voiced|concurred|shared|introduced|applauded|encouraged|gave|raised|distributed|explained|announced|disagreed|reminded|congratulated|welcomed|advocated)\b', re.I)
 ABSENT = re.compile(r'\b(?:not present|did not (?:speak|appear)|declined to speak)\b',re.I)
 OFFICIAL = re.compile(r'^(?:The )?(?:Mayor|Council\s*member|Councilor|City Administrator|City Council|Recording Secretary)\b',re.I)
 BOILERPLATE = re.compile(r'^(?:A public hearing|The following|There being|Notice of|On |In |At |Mr\.|Ms\.|Mrs\.|He |She |They )',re.I)
