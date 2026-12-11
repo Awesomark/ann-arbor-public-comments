@@ -11,6 +11,19 @@ import review_minutes_batch as batch
 
 
 class BatchReviewTests(unittest.TestCase):
+    def test_separate_anonymous_hearing_speakers(self):
+        from extract_minutes import split_summaries
+        text = "A member of the tenants' union spoke in support.\nA landlord spoke in opposition, noting that the University starts the renewal process for its housing in December.\nThe violin monster spoke in support."
+        comments, unresolved = split_summaries(text)
+        self.assertEqual([c['name'] for c in comments], ["A member of the tenants' union", 'A landlord', 'The violin monster'])
+        self.assertEqual(unresolved, [])
+        self.assertEqual([c['summary'] for c in comments], text.splitlines())
+
+    def test_concurred_is_clear_comment(self):
+        result=classify('Jeff Crockett, 506 E. Kingsley, concurred with the concerns regarding parking and the conversion of Ann Street to two-way traffic.')
+        self.assertEqual(result[0], 'add_comment')
+        self.assertEqual(result[2][0]['name'], 'Jeff Crockett')
+
     def test_shared_concerns_and_introduction(self):
         for text,name in [('Faith Redwine-Otieno, resident, shared her concerns about renting in the Ann Arbor area.', 'Faith Redwine-Otieno'), ('Aaron Cooper, the new director of Avalon Housing, introduced himself.', 'Aaron Cooper')]:
             self.assertEqual(classify(text)[2][0]['name'], name)
