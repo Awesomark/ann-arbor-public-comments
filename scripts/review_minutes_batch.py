@@ -14,6 +14,7 @@ from pathlib import Path
 
 from database import ROOT, connect
 from extract_minutes import contributor_label, personal_name, ABSENT, OFFICIAL, VERB
+from minutes_procedural import procedural_reason
 
 VERSION = 2
 DECISIONS = ROOT / 'data/minutes-review-decisions.json'
@@ -32,6 +33,9 @@ def classify(text):
     """Only resolve a whole passage when its complete disposition is clear."""
     original = text
     text = normalized(text)
+    procedure = procedural_reason(text)
+    if procedure:
+        return 'no_comment', procedure, []
     if re.fullmatch(r'(?:No (?:overflow )?speakers|Withdrawn|This item was deleted from the agenda)[.!]?', text, re.I):
         return 'no_comment', 'Procedural entry; no speech recorded', []
     if re.match(r'^(?:Whereas[, ]|RESOLVED[, ])', text, re.I):
@@ -258,15 +262,17 @@ def main():
                 'SELECT speaker_as_recorded,source_locator FROM comments WHERE meeting_id=? AND item_id IS ?',
                 (section['meeting_id'], item_id)) if r['speaker_as_recorded'] and json.loads(r['source_locator'] or '{}').get('source_block') == key}
             for text in section['unresolved']:
+                review_locked = False
                 action, reason, comments = classify(text)
                 if full_source and action != 'no_comment':
                     recovered = contextual_list(text, full_source['minutes_note'] or '')
                     if recovered:
                         action, reason, comments = 'add_comment', 'Names split from explicit speaker list using original source lines', recovered
                 if previous and previous['fingerprint'] == fingerprint(section):
-                    saved = next((p for p in previous['passages'] if p['text'] == text and p.get('human_review')), None)
+                    saved = next((p for p in previous['passages'] if p['text'] == text and (p.get('human_review') or p.get('review_locked'))), None)
                     if saved:
                         action, reason, comments = saved['action'], saved['reason'], saved['comments']
+                        review_locked = saved.get('review_locked', False)
                 human_review = bool(previous and previous['fingerprint'] == fingerprint(section) and any(
                     p['text'] == text and p.get('human_review') for p in previous['passages']))
                 sheet_key = (key, normalized(text))
@@ -322,7 +328,7 @@ def main():
                              meeting['source_url'], json.dumps(locator), 'batch_rule_extracted',
                              f'{key}:{digest}')).rowcount
                         existing.add(normalized(comment['summary']))
-                passage = {'text': text, 'action': action, 'reason': reason, 'comments': comments, 'human_review': human_review}
+                passage = {'text': text, 'action': action, 'reason': reason, 'comments': comments, 'human_review': human_review, 'review_locked': review_locked}
                 passages.append(passage)
                 reports.append({'date': section['date'], 'meeting_id': section['meeting_id'],
                     'source_key': key, 'heading': section['heading'], 'passage': text,
