@@ -35,6 +35,8 @@ def personal_name(value):
 
 
 def contributor_label(paragraph):
+    if re.match(r'^The violin monster\s+(?:spoke|stated|said)\b', paragraph, re.I):
+        return paragraph[:re.search(r'\s+(?:spoke|stated|said)\b', paragraph, re.I).start()]
     if OFFICIAL.match(paragraph) or BOILERPLATE.match(paragraph):
         return None
     speech=VERB.search(paragraph)
@@ -45,7 +47,7 @@ def contributor_label(paragraph):
     if personal_name(first):
         return first
     if re.match(r'^(?:An?|The)\s+',raw_first) and len(raw_first)<180 and re.search(
-        r'\b(?:speaker|resident|caller|student|graduate|representative|owner|woman|man|citizen|person|member|attendee|neighbor|realtor|teacher)\b',raw_first,re.I):
+        r'\b(?:speaker|resident|renter|caller|student|graduate|representative|advisor|owner|landlord|woman|man|citizen|person|member|attendee|neighbor|realtor|teacher)\b',raw_first,re.I):
         return raw_first
     return None
 
