@@ -49,3 +49,15 @@ Previously applied human decisions persist on reruns. A reviewed CSV whose passa
 These commands rebuild local files. They do not upload or publish to GitHub, and they do not modify the Google Sheet. After running, ask to publish the corrected webpage.
 
 Automatic dispositions are rule-based processing, not claims of manual verification. Absence notices and empty hearings are cleared only when the complete passage matches a narrow rule. Unrecognized text remains pending. Public-comment versus hearing classification is inherited from the original source section.
+
+## Review Google Sheet export
+
+The second pass also accepts the review sheet's friendlier labels in `human_decision`: `Not a Comment`, `Not a public comment`, `Public Comment`, and `Public Hearing Comment` (case-insensitive). Keep the `source_key` and `passage` columns unchanged. Optional `human_notes` are preserved as the decision reason. Download the sheet as CSV, then preview:
+
+```sh
+python3 scripts/review_minutes_batch.py --sheet-csv /absolute/path/to/review-export.csv
+```
+
+Add `--apply` to apply the reviewed batch, then rebuild the queue and table as above. Existing human decisions are preserved; marked rows are matched by source key and whitespace-normalized passage. Conflicting labels, such as a comment marked on a passage explicitly saying the person could not speak, remain pending in `sheet-conflicts.json`. A generic Public Comment label does not override a hearing's source classification.
+
+The second pass recognizes additional speaking verbs, splits explicit name lists using their source group statement, and distinguishes empty hearings with decimal ordinance titles from testimony. Listed topics already represented by a summary in the same source section are not counted again. Additional paragraphs for a previously recorded speaker stay pending rather than adding an unverified second appearance.
