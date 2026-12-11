@@ -12,7 +12,7 @@ from database import ROOT, connect
 START = re.compile(r'^(PUBLIC COMMENT(?:ARY)?|AUDIENCE PARTICIPATION|PUBLIC HEARINGS)\b', re.I)
 STOP = re.compile(r'^(?:PUBLIC HEARINGS|INTRODUCTIONS|COMMUNICATIONS FROM|APPROVAL OF|CONSENT AGENDA|REPORTS OF|ADJOURN|MEETING RECESSED|RECESS|CLOSED SESSION|APPOINTMENTS|COUNCIL BUSINESS|MOTIONS AND RESOLUTIONS|UNFINISHED BUSINESS|NEW BUSINESS|ROLL CALL|PRESENTATIONS|CLERK.S REPORT)',re.I)
 PAGE = re.compile(r'^\s*(?:\d+\s+)?Council\s*-\s+[A-Za-z]+\s+\d+,\s+\d{4}(?:\s+\d+)?\s*$')
-VERB = re.compile(r'\b(?:spoke|addressed|expressed|urged|thanked|stated|asked|requested|discussed|commented|said|supported|opposed|objected|responded|questioned|informed|reported|presented|appeared|talked|praised|testified|provided|read|voiced)\b', re.I)
+VERB = re.compile(r'\b(?:spoke|addressed|expressed|urged|thanked|stated|asked|requested|demanded|discussed|commented|said|supported|opposed|objected|responded|questioned|informed|reported|presented|appeared|talked|praised|testified|provided|read|voiced|shared|introduced|applauded|encouraged|gave|raised|distributed|explained|announced|disagreed|reminded|congratulated|welcomed|advocated)\b', re.I)
 ABSENT = re.compile(r'\b(?:not present|did not (?:speak|appear)|declined to speak)\b',re.I)
 OFFICIAL = re.compile(r'^(?:The )?(?:Mayor|Council\s*member|Councilor|City Administrator|City Council|Recording Secretary)\b',re.I)
 BOILERPLATE = re.compile(r'^(?:A public hearing|The following|There being|Notice of|On |In |At |Mr\.|Ms\.|Mrs\.|He |She |They )',re.I)
@@ -20,6 +20,8 @@ BOILERPLATE = re.compile(r'^(?:A public hearing|The following|There being|Notice
 
 def personal_name(value):
     words=value.split()
+    if re.search(r'\b(?:Commission|Commissioners|Committee|Resolution|Ordinance|Rezoning|Property|Section|Whereas|Council|Department|Plan|Planning|Financial|Definitions|Expense|Community Unity|The City|Negotiations|Designated|Public Commentary)\b', value, re.I):
+        return False
     particles={'de','del','da','van','von','der','la','and'}
     # A sentence boundary followed by a pronoun/honorific belongs to the
     # current speaker, even when the wrapped topic happens to be title case.
@@ -38,12 +40,13 @@ def contributor_label(paragraph):
     speech=VERB.search(paragraph)
     if not speech or speech.start()>350:
         return None
-    first=paragraph[:speech.start()].split(',',1)[0].strip()
+    raw_first=paragraph[:speech.start()].split(',',1)[0].strip()
+    first=re.split(r'\s+(?:representing|of)\s+',raw_first,maxsplit=1)[0].strip()
     if personal_name(first):
         return first
-    if re.match(r'^(?:An?|The)\s+',first) and len(first)<180 and re.search(
-        r'\b(?:speaker|resident|caller|student|graduate|representative|owner|woman|man|citizen|person|member|attendee|neighbor)\b',first,re.I):
-        return first
+    if re.match(r'^(?:An?|The)\s+',raw_first) and len(raw_first)<180 and re.search(
+        r'\b(?:speaker|resident|caller|student|graduate|representative|owner|woman|man|citizen|person|member|attendee|neighbor|realtor|teacher)\b',raw_first,re.I):
+        return raw_first
     return None
 
 
