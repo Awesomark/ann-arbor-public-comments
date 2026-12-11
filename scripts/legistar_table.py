@@ -88,7 +88,8 @@ def collect(db):
             status='Flagged passages resolved; no individual comments extracted'
         if source_metadata.get('comment_coverage_note'):
             status=source_metadata['comment_coverage_note']
-        coverage.append(dict(meeting_id=m['id'],date=m['date'],source_url=m['source_url'],public=counts[m['id']],total=counts[m['id']],public_comments=public_counts[m['id']],public_hearing_comments=hearing_counts[m['id']],minutes_status=status))
+        unnamed_hearing=int(source_metadata.get('reported_unindexed_hearing_comments',{}).get('count',0))
+        coverage.append(dict(meeting_id=m['id'],date=m['date'],source_url=m['source_url'],public=counts[m['id']]+unnamed_hearing,total=counts[m['id']]+unnamed_hearing,public_comments=public_counts[m['id']],public_hearing_comments=hearing_counts[m['id']]+unnamed_hearing,unindexed_hearing_comments=unnamed_hearing,minutes_status=status))
     if historical:
         for m in db.execute('SELECT * FROM historical_meetings ORDER BY date DESC,id'):
             coverage.append(dict(meeting_id=m['id'],date=m['date'],source_url=m['source_url'],public=counts[m['id']],total=counts[m['id']],public_comments=public_counts[m['id']],public_hearing_comments=hearing_counts[m['id']],minutes_status='Historical OCR extraction; not manually verified'))
